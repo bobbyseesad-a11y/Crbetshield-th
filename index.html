@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberShield TH</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root { --bg: #0b1120; --card: #0f172a; --text: #e2e8f0; --accent: #22d3ee; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid #1e293b; border-radius: 14px; padding: 16px; }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, button { border-radius: 10px; border: 1px solid #334155; padding: 10px 12px; font-size: 14px; }
+    input { flex: 1; min-width: 200px; background: #020617; color: var(--text); }
+    button { background: var(--accent); color: #020617; font-weight: 700; border: none; cursor: pointer; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #1e293b; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+    label { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <h1>CyberShield TH</h1>
+        <span id="scoreBadge" class="badge">คะแนน: 0/100</span>
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <button id="toggleProtect" type="button">Active Protection: เปิด</button>
+        <span id="swStatus" class="badge">PWA: กำลังตรวจ</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>ตรวจความแข็งแรงรหัสผ่าน</strong>
+      <div class="row" style="margin-top: 8px;">
+        <input id="pwInput" type="password" placeholder="พิมพ์รหัสผ่านเพื่อทดสอบ" />
+        <span id="pwResult" class="badge">-</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>ตรวจลิงก์เบื้องต้น (Phishing Check)</strong>
+      <div class="row" style="margin-top: 8px;">
+        <input id="urlInput" type="text" placeholder="เช่น http://example-login.xyz" />
+        <button id="checkUrlBtn" type="button">สแกน</button>
+      </div>
+      <p id="urlResult" style="margin: 10px 0 0;"></p>
+    </div>
+
+    <div class="card">
+      <strong>Security Checklist</strong>
+      <label><input class="chk" type="checkbox" value="25" /> เปิด 2FA บนบัญชีสำคัญ</label>
+      <label><input class="chk" type="checkbox" value="25" /> อัปเดตระบบและแอปเป็นเวอร์ชันล่าสุด</label>
+      <label><input class="chk" type="checkbox" value="25" /> ไม่กดลิงก์/QR จากแหล่งไม่น่าเชื่อถือ</label>
+      <label><input class="chk" type="checkbox" value="25" /> สำรองข้อมูลสำคัญไว้แล้ว</label>
+    </div>
+  </div>
+
+  <script>
+    let active = true;
+    const toggleBtn = document.getElementById('toggleProtect');
+    toggleBtn.onclick = () => {
+      active = !active;
+      toggleBtn.textContent = 'Active Protection: ' + (active ? 'เปิด' : 'ปิด');
+      calcScore();
+    };
+
+    const pwInput = document.getElementById('pwInput');
+    const pwResult = document.getElementById('pwResult');
+    pwInput.oninput = () => {
+      const v = pwInput.value;
+      let pts = 0;
+      if (v.length >= 8) pts++;
+      if (/[A-Z]/.test(v)) pts++;
+      if (/[0-9]/.test(v)) pts++;
+      if (/[^A-Za-z0-9]/.test(v)) pts++;
+      pwResult.textContent = !v ? '-' : pts >= 4 ? 'แข็งแรงมาก' : pts >= 2 ? 'ปานกลาง' : 'อ่อนแอ';
+      pwResult.className = 'badge ' + (pts >= 4 ? 'ok' : pts >= 2 ? 'warn' : 'bad');
+    };
+
+    document.getElementById('checkUrlBtn').onclick = () => {
+      const raw = document.getElementById('urlInput').value.trim().toLowerCase();
+      const out = document.getElementById('urlResult');
+      if (!raw) { out.textContent = 'กรุณาใส่ลิงก์ก่อนครับ'; return; }
+      const risky = raw.startsWith('http://') || /(login|verify|bank|free|gift|tk|ml|xyz)/.test(raw);
+      out.innerHTML = risky
+        ? '<span class="bad">มีความเสี่ยงสูง:</span> ควรหลีกเลี่ยงหรือตรวจสอบแหล่งที่มาให้ชัวร์'
+        : '<span class="ok">ไม่พบคำต้องสงสัยเบื้องต้น</span> (ยังต้องระวังโดเมนปลอม)';
+    };
+
+    function calcScore() {
+      let total = active ? 20 : 0;
+      document.querySelectorAll('.chk:checked').forEach(el => total += Number(el.value));
+      const capped = Math.min(100, total * 0.8 + (active ? 20 : 0));
+      document.getElementById('scoreBadge').textContent = 'คะแนน: ' + Math.round(capped) + '/100';
+    }
+    document.querySelectorAll('.chk').forEach(el => el.onchange = calcScore);
+    calcScore();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => { document.getElementById('swStatus').textContent = 'PWA: พร้อมใช้'; })
+          .catch(() => { document.getElementById('swStatus').textContent = 'PWA: รอ HTTPS'; });
+      });
+    }
+  </script>
+</body>
+</html>
+
